@@ -14,7 +14,7 @@ IDD 중 [구현] 3개만 동작합니다 (2일차_①제작기준표.md 3장).
   - DynamoDB 조건부 쓰기(attribute_not_exists, occupied < capacity)는 프로세스 잠금(Lock)으로 흉내 냅니다.
   - 인증(장치 API 키, 운영팀 로그인)은 생략했습니다.
 
-화면은 ../docs 의 파일을 그대로 제공합니다 (index.html · admin.html · visitor.html).
+화면은 ../docs 의 파일을 그대로 제공합니다 (visitor.html 한 페이지: 주차 현황 · 혼잡도 예측 · 운영 탭).
 /config.js 만 서버가 만들어 realApi=true 를 알려 주므로, 화면의 브라우저용 가짜 API(mock-api.js)는 꺼집니다.
 
 실행:
@@ -313,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     reset("default")
     host = "0.0.0.0" if LAN else "127.0.0.1"
-    print(f"운영 콘솔: http://localhost:{PORT}/admin.html  (메모리 저장 · AWS 미연결)")
+    print(f"이 PC: http://localhost:{PORT}/visitor.html  (운영 탭: #ops · 메모리 저장 · AWS 미연결)")
     if LAN:
         ip = lan_ip()
         print(f"휴대폰(같은 Wi-Fi): http://{ip}:{PORT}/visitor.html" if ip else "LAN 주소를 찾지 못했어요. ipconfig로 IPv4 주소를 확인하세요.")

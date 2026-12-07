@@ -3,47 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>스마트 경기장 주차 데모 · 대전하나시티즌</title>
-<style>
-  body{margin:0;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f6f8;color:#1b2430}
-  .wrap{max-width:720px;margin:0 auto;padding:32px 20px}
-  h1{font-size:22px;margin:0 0 6px}
-  p.lead{color:#66717f;margin:0 0 24px;line-height:1.6;font-size:15px}
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media (max-width:600px){.cards{grid-template-columns:1fr}}
-  a.card{display:block;background:#fff;border:1px solid #dde2e8;border-radius:14px;padding:20px;text-decoration:none;color:inherit}
-  a.card:hover{border-color:#00796b}
-  .card .icon{font-size:30px}
-  .card h2{font-size:17px;margin:8px 0 4px}
-  .card p{margin:0;color:#66717f;font-size:14px;line-height:1.5}
-  .note{margin-top:22px;background:#fff;border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.7;color:#3d4753}
-  code{background:#eef1f4;padding:1px 6px;border-radius:5px}
-</style>
+<meta http-equiv="refresh" content="0; url=visitor.html">
+<title>경기장 주차 안내 · 대전월드컵경기장</title>
+<script>location.replace('visitor.html');</script>
 </head>
-<body>
-<div class="wrap">
-  <h1>대전월드컵경기장 스마트 주차 · 데모</h1>
-  <p class="lead">경기일 주차 혼잡을 줄이기 위한 서비스의 데모예요. 관람객은 휴대폰으로 실시간 잔여면을 보고, 운영팀은 PC에서 입·출차와 혼잡 예측을 관리해요. 모든 숫자는 가상·가정 데이터예요.</p>
-
-  <div class="cards">
-    <a class="card" href="visitor.html">
-      <div class="icon">📱</div>
-      <h2>관람객 화면</h2>
-      <p>휴대폰으로 여세요. 구역별 잔여면·혼잡 등급·오늘 경기 예측을 2초마다 갱신해요.</p>
-    </a>
-    <a class="card" href="admin.html">
-      <div class="icon">🖥</div>
-      <h2>운영 콘솔</h2>
-      <p>PC로 여세요. 입·출차 이벤트를 보내고 예매 수로 혼잡을 예측해요.</p>
-    </a>
-  </div>
-
-  <div class="note">
-    <b>시연 방법</b><br>
-    · <b>이 온라인 데모</b>: 서버가 없어서, 같은 브라우저에서 운영 콘솔과 관람객 화면을 탭 두 개로 열면 서로 연동돼요. 휴대폰은 따로 움직여요.<br>
-    · <b>휴대폰과 실시간 연동</b>: PC에서 <code>python demo/server.py --lan</code> 을 실행하고, 같은 Wi-Fi의 휴대폰으로 운영 콘솔에 표시되는 주소를 여세요.<br>
-    · 실제 주차장 센서·예매 시스템·AWS와는 연결되지 않았어요.
-  </div>
-</div>
+<body style="font-family:sans-serif;padding:24px">
+<a href="visitor.html">경기장 주차 안내로 이동</a>
 </body>
 </html>

@@ -94,6 +94,31 @@
   .empty p{margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--muted)}
   .foot{margin-top:auto;padding:16px 18px calc(16px + env(safe-area-inset-bottom));font-size:12px;color:var(--muted);text-align:center;line-height:1.6;border-top:1px solid var(--line)}
   .refresh{border:0;background:none;color:var(--primary);font-weight:800;font-size:13px;padding:6px;cursor:pointer;font-family:inherit}
+  /* 운영 탭 (시연용) */
+  .tabs.three{grid-template-columns:1fr 1fr .8fr}
+  .card{border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+  .card h3{margin:0 0 4px;font-size:16px;font-weight:900}
+  .card .hint{font-size:12px;color:var(--muted);margin-bottom:12px}
+  .lbl2{font-size:13px;font-weight:800;margin:12px 0 6px}
+  .seg{display:grid;gap:6px;background:var(--mint-soft);border-radius:12px;padding:4px}
+  .seg.c4{grid-template-columns:repeat(4,1fr)} .seg.c2{grid-template-columns:1fr 1fr}
+  .seg button{border:0;background:none;border-radius:9px;padding:10px 0;font-size:15px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer}
+  .seg button.on{background:var(--primary);color:#fff}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .btn.line{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+  .btn.sm{font-size:14px;padding:11px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer}
+  .chip.on{background:var(--full);border-color:var(--full);color:#fff}
+  .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+  .res{display:none;margin-top:12px;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55}
+  .res.ok{display:block;background:var(--free-c);color:var(--on-free-c)}
+  .res.warn{display:block;background:var(--mod-c);color:var(--on-mod-c)}
+  .res.err{display:block;background:var(--full-c);color:var(--on-full-c)}
+  .res .code{font-size:11px;opacity:.75;margin-top:4px;word-break:break-all}
+  .res .bell{margin-top:8px;background:#fff;border-radius:10px;padding:8px 10px;font-size:13px}
+  .evtid{font-size:11px;color:var(--muted);margin-top:8px;word-break:break-all}
+  .log{font-size:12px;color:var(--muted);line-height:1.7;max-height:150px;overflow:auto}
 </style>
 </head>
 <body>
@@ -104,9 +129,10 @@
     <span class="demo">시연용 가상 데이터</span>
   </header>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs three" role="tablist">
     <button role="tab" id="tabNow" aria-selected="true" onclick="showTab('now')">주차 현황</button>
     <button role="tab" id="tabFc" aria-selected="false" onclick="showTab('fc')">혼잡도 예측</button>
+    <button role="tab" id="tabOps" aria-selected="false" onclick="showTab('ops')">운영</button>
   </div>
   <div class="stale" id="stale" role="alert"></div>
 
@@ -128,6 +154,56 @@
     <div id="fcBox"></div>
   </section>
 
+  <!-- 운영 (시연용): 실제 서비스에서는 운영팀 로그인(Cognito) 뒤에 있음 [설계] -->
+  <section class="panel" id="panelOps" hidden>
+    <div class="card">
+      <h3>입·출차 이벤트</h3>
+      <div class="hint">주차관리자 · 가상 센서 역할 · POST /parking/events</div>
+      <div class="lbl2">주차 구역</div>
+      <div class="seg c4" id="segLot">
+        <button onclick="pick('lot','P1',this)">P1</button><button onclick="pick('lot','P2',this)">P2</button>
+        <button onclick="pick('lot','P3',this)">P3</button><button onclick="pick('lot','P4',this)">P4</button>
+      </div>
+      <div class="lbl2">입출차 구분</div>
+      <div class="seg c2" id="segType">
+        <button onclick="pick('type','IN',this)">입차</button><button onclick="pick('type','OUT',this)">출차</button>
+      </div>
+      <button class="btn" style="margin-top:14px" onclick="sendEvent(true)">새 이벤트 보내기</button>
+      <div class="btns">
+        <button class="btn line sm" onclick="sendEvent(false)">같은 ID 재전송</button>
+        <button class="btn line sm" onclick="burst(10)">입차 10대 연속</button>
+      </div>
+      <div class="evtid" id="evtId"></div>
+      <div class="res" id="evtResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>경기 전 혼잡 예측</h3>
+      <div class="hint">구단 운영팀 · GET /prediction</div>
+      <div class="lbl2">경기</div>
+      <select class="field" id="match"></select>
+      <div class="lbl2">예매 수</div>
+      <input class="field" id="tickets" inputmode="numeric" value="15000" placeholder="예: 15000">
+      <button class="btn" style="margin-top:12px" onclick="predict()">예측 등록</button>
+      <div class="res" id="fcResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>시연 준비</h3>
+      <div class="hint">시연용 버튼 (IDD 아님)</div>
+      <div class="chips">
+        <button class="chip" onclick="preset('default')">초기 상태</button>
+        <button class="chip" onclick="preset('p4_full')">P4 만차 만들기</button>
+        <button class="chip" onclick="preset('p3_empty')">P3 0대 만들기</button>
+        <button class="chip" id="failBtn" onclick="toggleFail()">조회 장애 켜기</button>
+      </div>
+      <div class="lbl2">처리 기록</div>
+      <div class="log" id="evtLog">아직 없어요.</div>
+    </div>
+
+    <div class="note" style="margin-top:14px" id="scopeNote"></div>
+  </section>
+
   <div class="foot">
     <div><span id="updated">불러오는 중…</span> · <button class="refresh" onclick="refresh()">지금 새로 고침</button></div>
     <div>시연용 가상 데이터 · 실제 경기일 현황과 다를 수 있습니다.</div>
@@ -137,7 +213,8 @@
 <script src="config.js"></script>
 <script src="mock-api.js"></script>
 <script>
-const STADIUM = 'DJWC', MATCH = '2027_001';
+const STADIUM = 'DJWC';
+let MATCH = '2027_001';   // 혼잡도 예측 탭이 보여 줄 경기 (운영 탭에서 예측을 등록하면 그 경기로 바뀜)
 const POLL_MS = 2000;
 const CAPACITY = 1757, BASE = 527;
 // 킥오프 기준 분 → 그 시각까지 도착한 차량 비율. 가상 입출차 로그(5_가상_입출차로그_10분단위.csv) 75경기 평균 [시뮬레이션]
@@ -156,8 +233,10 @@ const ICON_BAN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 const ICON_CHART = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#206B60" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16v-3M12 16V9M15 16v-5"/></svg>';
 
 function showTab(t){
-  $('tabNow').setAttribute('aria-selected', t === 'now'); $('tabFc').setAttribute('aria-selected', t === 'fc');
-  $('panelNow').hidden = t !== 'now'; $('panelFc').hidden = t !== 'fc';
+  const ids = {now: ['tabNow', 'panelNow'], fc: ['tabFc', 'panelFc'], ops: ['tabOps', 'panelOps']};
+  for (const [k, [tab, panel]] of Object.entries(ids)) { $(tab).setAttribute('aria-selected', k === t); $(panel).hidden = k !== t; }
+  history.replaceState(null, '', t === 'now' ? location.pathname + location.search : '#' + t);
+  window.scrollTo(0, 0);
 }
 
 async function getJSON(url){
@@ -276,6 +355,115 @@ async function loadForecast(){
   } catch (e) { /* 예측 실패해도 현황 화면을 막지 않음 */ }
 }
 
+/* ── 운영 탭 (시연용) ───────────────────────────────────────────── */
+const sel = {lot: '', type: ''};
+let evtId = '', failOn = false;
+function newEventId(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `EVT-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6)}`;
+}
+async function call(method, url, body){
+  const res = await fetch(url, {method, cache:'no-store', headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+  let data = {}; try { data = await res.json(); } catch(e) {}
+  return {status: res.status, data};
+}
+function pick(key, val, btn){
+  sel[key] = val;
+  btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+}
+function show(el, kind, html){ el.className = 'res ' + kind; el.innerHTML = html; }
+function logLine(t){
+  const log = $('evtLog');
+  if (log.textContent === '아직 없어요.') log.innerHTML = '';
+  log.insertAdjacentHTML('afterbegin', `<div>${new Date().toLocaleTimeString('ko-KR', {hour12:false})} · ${t}</div>`);
+}
+
+async function sendEvent(fresh, silent){
+  if (fresh || !evtId) evtId = newEventId();
+  $('evtId').textContent = '이벤트 ID ' + evtId;
+  const body = {event_id: evtId, parking_id: sel.lot, type: sel.type, ts: new Date().toISOString()};
+  const {status, data} = await call('POST', 'parking/events', body);
+  const tail = `<div class="code">HTTP ${status}${data.code ? ' · ' + data.code : ''}</div>`;
+  if (status === 200 && data.duplicate) {
+    show($('evtResult'), 'warn', `<b>${data.message}</b><br>${data.parking_id} 현재 ${fmt(data.occupied)}대 · 잔여 ${fmt(data.available)}면${tail}`);
+    logLine(`중복 무시 (${data.parking_id} ${fmt(data.occupied)}대 유지)`);
+  } else if (status === 200) {
+    let extra = '';
+    if (data.level_changed) extra += `<br>등급 변경: ${data.level_changed.from} → <b>${data.level_changed.to}</b>`;
+    if (data.alert_preview) extra += `<div class="bell">🔔 알림 미리보기 [설계 · 발송 안 함]<br>${data.alert_preview}</div>`;
+    if (!silent) show($('evtResult'), 'ok', `<b>${data.message}</b><br>${data.parking_id} ${fmt(data.occupied)}/${fmt(data.capacity)}대 · 잔여 ${fmt(data.available)}면 · ${data.level}${extra}${tail}`);
+    logLine(`${data.parking_id} ${sel.type === 'IN' ? '입차' : '출차'} 반영 → ${fmt(data.occupied)}대`);
+  } else {
+    let next = '';
+    if (data.code === 'LOT_FULL') next = '<br>다음 행동: 잔여면이 있는 다른 구역으로 안내하세요.';
+    if (data.code === 'LOT_EMPTY') next = '<br>다음 행동: 센서 오작동 여부를 확인하세요. 차량 수는 음수가 되지 않습니다.';
+    if (data.code === 'EVENT_ID_CONFLICT') next = '<br>다음 행동: "새 이벤트 보내기"로 새 ID를 받아 보내세요.';
+    show($('evtResult'), 'err', `<b>${data.message || '요청 실패'}</b>${next}<br>값은 바뀌지 않았습니다.${tail}`);
+    logLine(`거절 ${status} ${data.code || ''}`);
+  }
+  refresh();
+  return {status, data};
+}
+
+async function burst(n){
+  pick('lot', sel.lot || 'P2', [...$('segLot').children].find(b => b.textContent === (sel.lot || 'P2')));
+  pick('type', 'IN', $('segType').children[0]);
+  let ok = 0, r;
+  for (let i = 0; i < n; i++) {
+    r = await sendEvent(true, true);
+    if (r.status !== 200) break;
+    ok++;
+    await new Promise(res => setTimeout(res, 250));
+  }
+  if (r && r.status === 200) show($('evtResult'), 'ok', `<b>${sel.lot} 입차 ${ok}대 반영</b><br>현재 ${fmt(r.data.occupied)}/${fmt(r.data.capacity)}대 · 잔여 ${fmt(r.data.available)}면 · ${r.data.level}<br>"주차 현황" 탭에서 바뀐 숫자를 확인하세요.`);
+}
+
+async function predict(){
+  const mid = $('match').value;
+  const {status, data} = await call('GET', `prediction?match_id=${encodeURIComponent(mid)}&ticket_count=${encodeURIComponent($('tickets').value)}`);
+  if (status !== 200) {
+    show($('fcResult'), 'err', `<b>${data.message}</b><br>예측 결과를 표시하지 않았습니다. 예매 수를 0 이상의 숫자로 다시 입력하세요.<div class="code">HTTP ${status} · ${data.code || ''}</div>`);
+    return;
+  }
+  MATCH = mid; lastFc = undefined; loadForecast();
+  const kind = data.level === '혼잡' ? 'err' : data.level === '보통' ? 'warn' : 'ok';
+  show($('fcResult'), kind, `<b>${data.level}</b> · 예상 ${fmt(data.expected_demand)}대 / ${fmt(data.capacity)}면 (${pct(data.expected_rate)})<br>
+    예상 차량 ${fmt(data.expected_cars)}대 · 부족 ${fmt(data.shortage)}면<br>${data.message}
+    ${data.alert_preview ? `<div class="bell">🔔 알림 미리보기 [설계 · 발송 안 함]<br>${data.alert_preview}</div>` : ''}
+    <button class="btn line sm" style="margin-top:10px" onclick="showTab('fc')">혼잡도 예측 탭에서 보기</button>
+    <div class="code">${data.assumption}</div>`);
+  logLine(`예측 등록: ${data.match_label} · 예매 ${fmt(data.ticket_count)}명 → ${data.level}`);
+}
+
+async function preset(name){
+  await call('POST', 'demo/reset', {preset: name});
+  failOn = false; $('failBtn').classList.remove('on'); $('failBtn').textContent = '조회 장애 켜기';
+  $('evtResult').className = 'res'; $('fcResult').className = 'res';
+  logLine({default: '초기 상태로 되돌림', p4_full: 'P4 만차 상태로 바꿈', p3_empty: 'P3 0대 상태로 바꿈'}[name]);
+  lastFc = undefined; refresh();
+}
+async function toggleFail(){
+  failOn = !failOn;
+  await call('POST', 'demo/fail', {on: failOn});
+  $('failBtn').classList.toggle('on', failOn);
+  $('failBtn').textContent = failOn ? '조회 장애 끄기' : '조회 장애 켜기';
+  logLine(failOn ? '조회 API 장애 시뮬레이션 켬 (주차 현황 탭에 경고 배너)' : '조회 API 장애 시뮬레이션 끔');
+  refresh();
+}
+
+(async function initOps(){
+  const cfg = window.APP_CONFIG || {};
+  const share = cfg.realApi && cfg.lanUrl ? `다른 휴대폰(같은 Wi-Fi)에서 <b>${cfg.lanUrl}</b> 을 열면 이 운영 탭에서 바꾼 값이 그 화면에도 2초 안에 반영돼요.`
+    : cfg.realApi ? '다른 휴대폰과 연동하려면 PC에서 <b>python demo/server.py --lan</b> 으로 실행하세요.'
+    : '이 온라인 데모는 서버가 없어서, <b>이 기기 안에서만</b> 운영 탭과 관람객 탭이 연동돼요. 다른 사람 화면에는 영향이 없어요.';
+  $('scopeNote').innerHTML = `<div><b>운영 탭은 시연용이에요.</b> 실제 서비스에서는 운영팀 로그인(Cognito) 뒤에 있어요 [설계].</div><div>${share}</div>`;
+  try {
+    const {data} = await call('GET', 'demo/matches');
+    $('match').innerHTML = data.matches.map(m => `<option value="${m.match_id}">${m.label}</option>`).join('');
+  } catch (e) {}
+})();
+
+if (['#ops', '#fc'].includes(location.hash)) showTab(location.hash.slice(1));
 refresh();
 setInterval(refresh, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
