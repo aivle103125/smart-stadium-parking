@@ -3,79 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b2a4a">
+<meta name="theme-color" content="#61C7B3">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>대전월드컵경기장 주차 현황</title>
+<title>경기장 주차 안내 · 대전월드컵경기장</title>
+<!-- 디자인: Google Stitch 시안 "대전월드컵경기장 주차 안내" (화면 ①~④, 민트 테마)를 옮겨 실제 API와 연결함 -->
 <style>
   :root{
-    --navy:#0b2a4a; --ink:#1b2430; --muted:#66717f; --line:#e3e7ec; --bg:#f4f6f8;
-    --ok:#1e8e3e; --ok-bg:#e6f4ea; --mid:#b06000; --mid-bg:#fef3e0; --bad:#c5221f; --bad-bg:#fce8e6;
+    --primary:#206B60; --on-primary:#fff;
+    --mint:#61C7B3; --on-mint:#102F30;
+    --mint-soft:#EAF8F3; --bg:#F6FAF8; --line:#DCE7E3; --ink:#102F30; --muted:#5B6B68;
+    --free:#0E7C5B; --free-c:#E6F5EF; --on-free-c:#064E3B;
+    --mod:#B45309;  --mod-c:#FEF3C7;  --on-mod-c:#78350F;
+    --busy:#C2410C; --busy-c:#FFEDD5; --on-busy-c:#7C2D12;
+    --full:#BA1A1A; --full-c:#FFDAD6; --on-full-c:#93000A;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--ink);
     font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px}
   .wrap{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;background:#fff;display:flex;flex-direction:column}
-  header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;
-    padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
-  header h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px}
-  header p{margin:3px 0 0;font-size:12px;opacity:.75}
-  .stale{display:none;background:var(--bad-bg);color:#8a1512;font-size:14px;line-height:1.45;padding:12px 18px;border-bottom:1px solid #f4c7c3}
+  header{position:sticky;top:0;z-index:5;background:var(--mint);color:var(--on-mint);
+    padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:8px}
+  header .logo{font-size:20px;font-weight:900}
+  header .t small{display:block;font-size:11px;font-weight:700;opacity:.85}
+  header .t b{font-size:18px;font-weight:900;letter-spacing:-.3px}
+  header .demo{margin-left:auto;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+  .tabs{margin:14px 14px 0;background:var(--mint-soft);border:1px solid var(--line);border-radius:14px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .tabs button{border:0;background:none;border-radius:11px;padding:11px 0;font-size:15px;font-weight:800;color:var(--ink);font-family:inherit;cursor:pointer}
+  .tabs button[aria-selected="true"]{background:var(--primary);color:var(--on-primary)}
+  .stale{display:none;margin:12px 14px 0;background:var(--mod-c);color:var(--on-mod-c);font-size:14px;line-height:1.45;padding:11px 14px;border-radius:12px;border:1px solid #F5D98B}
   .stale.show{display:block}
-  .summary{display:flex;justify-content:space-between;align-items:flex-end;padding:18px;border-bottom:1px solid var(--line)}
-  .summary .label{font-size:13px;color:var(--muted)}
-  .summary .big{font-size:40px;font-weight:900;letter-spacing:-1px;line-height:1.1}
-  .summary .right{text-align:right;font-size:13px;color:var(--muted)}
-  .badge{display:inline-block;font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}
-  .b-여유{background:var(--ok-bg);color:var(--ok)} .b-보통{background:var(--mid-bg);color:var(--mid)} .b-혼잡{background:var(--bad-bg);color:var(--bad)}
-  .m-여유{background:var(--ok)} .m-보통{background:#f29900} .m-혼잡{background:var(--bad)}
-  h2{font-size:15px;margin:18px 18px 8px;color:var(--muted);font-weight:700}
-  .lots{display:grid;gap:10px;padding:0 14px}
-  .lot{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;transition:background .5s}
-  .lot.flash{background:#fffbe6}
-  .lot .name{font-size:20px;font-weight:900}
-  .lot .sub{font-size:13px;color:var(--muted);margin-top:2px}
-  .lot .avail{font-size:28px;font-weight:900;text-align:right;letter-spacing:-.5px}
-  .lot .avail small{font-size:14px;font-weight:700;color:var(--muted)}
-  .lot .full{color:var(--bad)}
-  .meter{grid-column:1 / -1;height:8px;background:#edf0f3;border-radius:4px;overflow:hidden}
-  .meter i{display:block;height:100%;transition:width .5s}
-  .card{margin:14px;border-radius:14px;padding:14px 16px;background:#f1f5f9;font-size:14px;line-height:1.55}
-  .card b{font-size:15px}
-  .transit{display:grid;gap:8px;margin-top:10px}
-  .transit div{background:#fff;border-radius:10px;padding:10px 12px;font-size:13px}
+  .panel{padding:0 14px 8px}
+  .panel[hidden]{display:none}
+  .badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .b-여유{background:var(--free-c);color:var(--on-free-c)} .b-보통{background:var(--mod-c);color:var(--on-mod-c)}
+  .b-혼잡{background:var(--busy-c);color:var(--on-busy-c)} .b-만차{background:var(--full);color:#fff}
+  .c-여유{color:var(--free)} .c-보통{color:var(--ink)} .c-혼잡{color:var(--busy)} .c-만차{color:var(--full)}
+  .f-여유{background:var(--free)} .f-보통{background:var(--mod)} .f-혼잡{background:var(--busy)} .f-만차{background:var(--full)}
+  .hero{margin-top:14px;background:var(--mint);color:var(--on-mint);border-radius:18px;padding:18px}
+  .hero .row{display:flex;justify-content:space-between;align-items:center}
+  .hero .lbl{font-size:14px;font-weight:800}
+  .hero .big{font-size:38px;font-weight:900;letter-spacing:-1px;margin:8px 0 12px}
+  .hero .big small{font-size:16px;font-weight:700}
+  .track{height:8px;background:rgba(255,255,255,.75);border-radius:4px;overflow:hidden}
+  .track i{display:block;height:100%;background:var(--primary);transition:width .5s}
+  .hero .meta{display:flex;justify-content:space-between;font-size:12px;margin-top:10px}
+  .sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 10px}
+  .sec h2{margin:0;font-size:16px;font-weight:900}
+  .sec span{font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .lot{border:1px solid var(--line);border-radius:16px;padding:14px;transition:background .5s}
+  .lot.여유{border-color:var(--free)} .lot.만차{border-color:var(--full);background:#FFF8F7}
+  .lot.flash{background:#FFFBE6}
+  .lot .top{display:flex;justify-content:space-between;align-items:center}
+  .lot .name{font-size:17px;font-weight:900}
+  .lot .num{font-size:28px;font-weight:900;letter-spacing:-.5px;margin:8px 0 2px}
+  .lot .rate{font-size:13px;color:var(--muted)}
+  .lot .chk{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:12px;color:var(--muted)}
+  .alert{margin-top:14px;border:1px solid var(--full);border-radius:18px;padding:16px}
+  .alert .top{display:flex;justify-content:space-between;align-items:center}
+  .alert h3{margin:0;font-size:18px;font-weight:900;display:flex;align-items:center;gap:6px}
+  .alert .zero{margin:12px 0;background:var(--full-c);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+  .alert .zero b{font-size:28px;font-weight:900;color:var(--on-full-c)}
+  .alert .zero span{font-size:12px;color:var(--on-full-c)}
+  .alert p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#3d4a48}
+  .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--primary);color:#fff;font-size:15px;font-weight:800;padding:13px;font-family:inherit;cursor:pointer}
+  .alt{border:1px solid var(--free);border-radius:16px;padding:14px 16px}
+  .alt .top{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+  .alt .bottom{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+  .alt .bottom b{font-size:28px;color:var(--free)}
+  .alt .bottom span{font-size:12px;color:var(--muted)}
+  .kick{margin-top:14px;background:var(--mint);color:var(--on-mint);border-radius:18px;padding:18px}
+  .kick .row{display:flex;justify-content:space-between;align-items:center}
+  .kick .time{font-size:36px;font-weight:900;margin-top:6px}
+  .kick .sub{font-size:13px;font-weight:700}
+  .kick .match{font-size:12px;margin-top:10px;opacity:.85}
+  .slot{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+  .slot.만차{background:var(--full-c);border-color:#F2A7A1}
+  .slot .row{display:flex;align-items:center;gap:8px}
+  .slot .t{font-size:17px;font-weight:900}
+  .slot .d{font-size:12px;color:var(--muted)}
+  .slot.만차 .d{color:var(--full)}
+  .slot .p{margin-left:auto;font-size:22px;font-weight:900}
+  .slot .bar{height:8px;background:var(--mint-soft);border-radius:4px;overflow:hidden;margin-top:10px}
+  .slot .bar i{display:block;height:100%}
+  .note{background:var(--mint-soft);border-radius:14px;padding:13px 15px;font-size:13px;line-height:1.6;margin-top:4px}
+  .note div+div{margin-top:4px}
+  .empty{margin:60px 0 40px;border:1px solid var(--line);border-radius:18px;padding:26px 22px;text-align:center}
+  .empty .ic{width:52px;height:52px;border-radius:50%;background:var(--mint-soft);display:grid;place-items:center;margin:0 auto 14px}
+  .empty h3{margin:0 0 6px;font-size:19px;font-weight:900}
+  .empty p{margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--muted)}
   .foot{margin-top:auto;padding:16px 18px calc(16px + env(safe-area-inset-bottom));font-size:12px;color:var(--muted);text-align:center;line-height:1.6;border-top:1px solid var(--line)}
-  .refresh{border:0;background:none;color:var(--navy);font-weight:700;font-size:13px;padding:8px;cursor:pointer}
+  .refresh{border:0;background:none;color:var(--primary);font-weight:800;font-size:13px;padding:6px;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>대전월드컵경기장 주차 현황</h1>
-    <p>로그인 없이 조회 · 자동 갱신</p>
+    <span class="logo">P</span>
+    <div class="t"><small>대전월드컵경기장</small><b>경기장 주차 안내</b></div>
+    <span class="demo">시연용 가상 데이터</span>
   </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabNow" aria-selected="true" onclick="showTab('now')">주차 현황</button>
+    <button role="tab" id="tabFc" aria-selected="false" onclick="showTab('fc')">혼잡도 예측</button>
+  </div>
   <div class="stale" id="stale" role="alert"></div>
 
-  <section class="summary" aria-live="polite">
-    <div>
-      <div class="label">전체 잔여면</div>
-      <div class="big" id="totAvail">-</div>
+  <!-- ① 주차 현황 (+ ③ 만차 구역이 있으면 위에 경고) -->
+  <section class="panel" id="panelNow" aria-live="polite">
+    <div id="fullAlert"></div>
+    <div class="hero">
+      <div class="row"><span class="lbl">전체 잔여 주차면</span><span class="badge" id="totLevel">-</span></div>
+      <div class="big"><span id="totAvail">-</span> <small id="totCap"></small></div>
+      <div class="track"><i id="totBar" style="width:0"></i></div>
+      <div class="meta"><span id="totRate">-</span><span id="totChk">-</span></div>
     </div>
-    <div class="right">
-      <span class="badge" id="totLevel">-</span>
-      <div id="totRate" style="margin-top:6px">-</div>
-    </div>
+    <div class="sec" id="lotsTitle"><h2>구역별 잔여 현황</h2><span>시연용 가상 데이터</span></div>
+    <div class="grid" id="lots"></div>
   </section>
 
-  <h2>구역별 현황</h2>
-  <div class="lots" id="lots"></div>
-
-  <h2>오늘 경기 혼잡 예측</h2>
-  <div class="card" id="fcBox">운영팀 예측이 등록되면 여기에 표시돼요.</div>
+  <!-- ② 혼잡도 예측 / ④ 예측 데이터 부족 -->
+  <section class="panel" id="panelFc" hidden>
+    <div id="fcBox"></div>
+  </section>
 
   <div class="foot">
-    <div id="updated">불러오는 중…</div>
-    <button class="refresh" onclick="refresh()">지금 새로 고침</button>
-    <div>목업 · 가상 데이터 · 실제 주차장 센서와 연결되지 않았어요</div>
+    <div><span id="updated">불러오는 중…</span> · <button class="refresh" onclick="refresh()">지금 새로 고침</button></div>
+    <div>시연용 가상 데이터 · 실제 경기일 현황과 다를 수 있습니다.</div>
   </div>
 </div>
 
@@ -84,10 +139,26 @@
 <script>
 const STADIUM = 'DJWC', MATCH = '2027_001';
 const POLL_MS = 2000;
-let last = null, lastOkAt = null, prevAvail = {};
+const CAPACITY = 1757, BASE = 527;
+// 킥오프 기준 분 → 그 시각까지 도착한 차량 비율. 가상 입출차 로그(5_가상_입출차로그_10분단위.csv) 75경기 평균 [시뮬레이션]
+const ARRIVED = {'-180':0, '-170':.009, '-160':.02, '-150':.032, '-140':.046, '-130':.061, '-120':.077, '-110':.108, '-100':.146,
+  '-90':.188, '-80':.235, '-70':.285, '-60':.34, '-50':.406, '-40':.483, '-30':.57, '-20':.669, '-10':.774, '0':.889};
+const SLOTS = [-180, -120, -90, -60, -30, 0];
+
+let last = null, lastOkAt = null, prevAvail = {}, lastFc = undefined;
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('ko-KR');
 const pct = r => (r * 100).toFixed(1) + '%';
+const hhmm = iso => new Date(iso).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit', hour12:false});
+const levelOf = r => r >= 1 ? '만차' : r >= .9 ? '혼잡' : r >= .7 ? '보통' : '여유';
+const lotLevel = l => l.available === 0 ? '만차' : l.level;
+const ICON_BAN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#BA1A1A" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>';
+const ICON_CHART = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#206B60" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16v-3M12 16V9M15 16v-5"/></svg>';
+
+function showTab(t){
+  $('tabNow').setAttribute('aria-selected', t === 'now'); $('tabFc').setAttribute('aria-selected', t === 'fc');
+  $('panelNow').hidden = t !== 'now'; $('panelFc').hidden = t !== 'fc';
+}
 
 async function getJSON(url){
   const res = await fetch(url, {cache:'no-store'});
@@ -96,20 +167,48 @@ async function getJSON(url){
 }
 
 function render(s){
-  $('totAvail').textContent = fmt(s.total.available) + '면';
-  $('totLevel').textContent = s.total.level; $('totLevel').className = 'badge b-' + s.total.level;
-  $('totRate').textContent = `${fmt(s.total.occupied)} / ${fmt(s.total.capacity)}대 · ${pct(s.total.rate)}`;
+  const t = s.total;
+  $('totAvail').textContent = fmt(t.available) + '면';
+  $('totCap').textContent = '/ ' + fmt(t.capacity) + '면';
+  $('totLevel').textContent = t.level; $('totLevel').className = 'badge b-' + t.level;
+  $('totBar').style.width = Math.min(100, t.rate * 100) + '%';
+  $('totRate').textContent = '전체 점유율 ' + pct(t.rate);
+  $('totChk').textContent = '마지막 확인 ' + hhmm(s.updated_at);
+
   $('lots').innerHTML = s.lots.map(l => {
+    const lv = lotLevel(l);
     const changed = prevAvail[l.parking_id] !== undefined && prevAvail[l.parking_id] !== l.available;
-    return `<div class="lot${changed ? ' flash' : ''}">
-      <div><div class="name">${l.parking_id} <span class="badge b-${l.level}">${l.level}</span></div>
-        <div class="sub">${fmt(l.capacity)}면 중 ${fmt(l.occupied)}대 · ${pct(l.rate)}</div></div>
-      <div class="avail">${l.available === 0 ? '<span class="full">만차</span>' : fmt(l.available) + '<small>면</small>'}</div>
-      <div class="meter"><i class="m-${l.level}" style="width:${Math.min(100, l.rate * 100)}%"></i></div>
+    return `<div class="lot ${lv}${changed ? ' flash' : ''}" id="lot-${l.parking_id}">
+      <div class="top"><span class="name">${l.parking_id}</span><span class="badge b-${lv}">${lv}</span></div>
+      <div class="num c-${lv}">${fmt(l.available)}면</div>
+      <div class="rate">점유율 ${pct(l.rate)}</div>
+      <div class="chk">확인 ${hhmm(l.updated_at)}</div>
     </div>`;
   }).join('');
+
+  // ③ 만차 구역 경고 + 추천 대안 구역 (잔여면이 가장 많은 구역)
+  const full = s.lots.filter(l => l.available === 0);
+  const alt = s.lots.filter(l => l.available > 0).sort((a, b) => b.available - a.available)[0];
+  $('fullAlert').innerHTML = full.map(l => `<div class="alert">
+      <div class="top"><h3>${ICON_BAN}${l.parking_id} 구역 만차</h3><span class="badge b-만차">만차</span></div>
+      <div class="zero"><b>0면</b><span>점유율 ${pct(l.rate)} · 확인 ${hhmm(l.updated_at)}</span></div>
+      <p>현재 ${l.parking_id} 구역은 잔여 주차면이 없습니다. 진입하지 마시고 ${alt ? '아래 대안 구역으로 이동해 주세요.' : '대중교통이나 주변 주차장을 이용해 주세요.'}</p>
+      ${alt ? `<button class="btn" onclick="goAlt('${alt.parking_id}')">다른 구역 보기</button>` : ''}
+    </div>`).join('') + (full.length && alt ? `
+    <div class="sec"><h2>추천 대안 구역</h2><span>시연용 가상 데이터</span></div>
+    <div class="alt">
+      <div class="top"><span>${alt.parking_id} 구역 <span class="badge b-${lotLevel(alt)}">${lotLevel(alt)}</span></span><span style="color:var(--free)">→</span></div>
+      <div class="bottom"><b>${fmt(alt.available)}면</b><span>점유율 ${pct(alt.rate)} · 확인 ${hhmm(alt.updated_at)}</span></div>
+    </div>` : '');
+
   s.lots.forEach(l => prevAvail[l.parking_id] = l.available);
   setTimeout(() => document.querySelectorAll('.lot.flash').forEach(e => e.classList.remove('flash')), 900);
+}
+
+function goAlt(id){
+  const el = $('lot-' + id); if (!el) return;
+  el.scrollIntoView({behavior:'smooth', block:'center'});
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200);
 }
 
 async function refresh(){
@@ -133,17 +232,48 @@ async function refresh(){
   loadForecast();
 }
 
+const clock = (kick, off) => { const m = kick + off; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const offLabel = off => off === 0 ? '킥오프' : `경기 ${Math.floor(-off / 60) ? Math.floor(-off / 60) + '시간 ' : ''}${-off % 60 ? (-off % 60) + '분 ' : ''}전`;
+
+function renderForecast(d){
+  if (!d) {  // ④ 예측 데이터 부족
+    $('fcBox').innerHTML = `<div class="empty">
+      <div class="ic">${ICON_CHART}</div>
+      <h3>혼잡도 예측 불가</h3>
+      <p>아직 운영팀이 이 경기의 예매 수를 등록하지 않아<br>시간대별 혼잡도를 제공할 수 없습니다.</p>
+      <button class="btn" onclick="showTab('now')">P&nbsp;&nbsp;현재 주차 현황 보기</button></div>`;
+    return;
+  }
+  const m = /(\d{1,2}):(\d{2})/.exec(d.match_label || '');
+  const kick = m ? (+m[1]) * 60 + (+m[2]) : 14 * 60;
+  // 시각별 예상 점유율 = (평시 527대 + 예상 차량 × 그 시각까지 도착 비율) ÷ 1,757면 [추정]
+  const rateAt = off => Math.min(1, (BASE + d.expected_cars * ARRIVED[off]) / CAPACITY);
+  const fullOff = Object.keys(ARRIVED).map(Number).sort((a, b) => a - b).find(o => rateAt(o) >= 1);
+  const rows = SLOTS.filter(o => fullOff === undefined || o < fullOff).map(o => ({off: o, r: rateAt(o), full: false}));
+  if (fullOff !== undefined) rows.push({off: fullOff, r: 1, full: true});
+
+  const transit = d.level === '혼잡' ? `<div>🚇 도시철도 1호선 월드컵경기장역 이용 권장</div><div>🅿 주변 주차장 안내는 준비 중이에요 [설계]</div>` : '';
+  $('fcBox').innerHTML = `<div class="kick">
+      <div class="row"><span class="sub">경기 킥오프</span>${fullOff !== undefined ? `<span class="badge b-만차">${clock(kick, fullOff)} 만차 예상</span>` : `<span class="badge b-${d.level}">${d.level}</span>`}</div>
+      <div class="row"><span class="time">${clock(kick, 0)}</span><span class="sub">${fullOff !== undefined ? clock(kick, fullOff - 30) + ' 이전 입차 권장' : '여유 있게 도착하세요'}</span></div>
+      <div class="match">${d.match_label} · 예상 ${fmt(d.expected_demand)}대 / ${fmt(d.capacity)}면 (${pct(d.expected_rate)})</div>
+    </div>
+    <div class="sec"><h2>시간대별 혼잡도 예측</h2><span>시연용 가상 데이터</span></div>
+    ${rows.map(x => { const lv = x.full ? '만차' : levelOf(x.r); return `<div class="slot ${x.full ? '만차' : ''}">
+      <div class="row"><span class="t c-${x.full ? '만차' : 'none'}">${clock(kick, x.off)}</span><span class="d">${x.full ? '만차 도달 예상' : offLabel(x.off)}</span>
+        <span class="p c-${lv}">${x.full ? '100%' : pct(x.r)}</span><span class="badge b-${lv}">${lv}</span></div>
+      <div class="bar"><i class="f-${lv}" style="width:${x.r * 100}%"></i></div></div>`; }).join('')}
+    <div class="note"><div>${d.message}</div>${transit}
+      <div style="color:var(--muted);font-size:12px">시간대별 값은 가상 입출차 로그 75경기의 평균 도착 흐름으로 나눈 추정이에요 [시뮬레이션].</div></div>`;
+}
+
 async function loadForecast(){
   try {
     const {status, data} = await getJSON(`prediction?match_id=${MATCH}`);
-    if (status !== 200) { $('fcBox').textContent = '운영팀 예측이 등록되면 여기에 표시돼요.'; return; }
-    const transit = data.level === '혼잡' ? `<div class="transit">
-        <div>🚇 도시철도 1호선 월드컵경기장역 이용 권장</div>
-        <div>🅿 주변 주차장 안내는 준비 중이에요 [설계]</div></div>` : '';
-    $('fcBox').innerHTML = `<b>${data.match_label}</b><br>
-      <span class="badge b-${data.level}" style="margin:6px 0">${data.level}</span>
-      예상 ${fmt(data.expected_demand)}대 / ${fmt(data.capacity)}면 (${pct(data.expected_rate)})<br>${data.message}${transit}`;
-  } catch (e) { /* 예측 카드는 실패해도 현황 화면을 막지 않음 */ }
+    const d = status === 200 ? data : null;
+    const key = d ? d.created_at : null;
+    if (key !== lastFc) { lastFc = key; renderForecast(d); }
+  } catch (e) { /* 예측 실패해도 현황 화면을 막지 않음 */ }
 }
 
 refresh();
