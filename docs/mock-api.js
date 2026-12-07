@@ -1,8 +1,11 @@
 /* GitHub Pages용 브라우저 내 API (demo/server.py와 같은 규칙).
- * 서버 없이 fetch('/parking' ...) 요청을 이 파일이 가로채 처리합니다.
- * 상태는 이 탭의 메모리에만 있고 새로 고침하면 초기화됩니다. 다른 사람과 공유되지 않습니다.
+ * 서버가 없을 때 fetch('parking' ...) 요청을 이 파일이 가로채 처리합니다.
+ * 상태는 이 브라우저의 localStorage에 저장돼 같은 브라우저의 탭끼리(운영 콘솔 ↔ 관람객 화면) 공유됩니다.
+ * 다른 기기·다른 사람과는 공유되지 않습니다. demo/server.py로 열면 config.js가 realApi=true를 주고 이 파일은 꺼집니다.
  */
 (function () {
+  if (window.APP_CONFIG && window.APP_CONFIG.realApi) return;
+  const STORE_KEY = 'parkingDemoState_v1';
   const STADIUM_ID = 'DJWC';
   const CAPACITY = { P1: 500, P2: 450, P3: 400, P4: 407 };
   const BASE_OCCUPIED = 527;
@@ -25,6 +28,16 @@
   function reset(preset) {
     STATE = {}; EVENTS = {}; FAIL = false;
     for (const [k, v] of Object.entries(PRESETS[preset])) STATE[k] = { occupied: v, updated_at: nowIso() };
+  }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && s.STATE) { ({ STATE, EVENTS, FORECASTS, FAIL } = s); return; }
+    } catch (e) { /* 저장값이 깨졌으면 초기화 */ }
+    reset('default'); FORECASTS = {}; save();
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ STATE, EVENTS, FORECASTS, FAIL })); } catch (e) { /* 저장 불가 시 탭 메모리만 사용 */ }
   }
   function lotView(id) {
     const cap = CAPACITY[id], occ = STATE[id].occupied;
@@ -102,20 +115,18 @@
     return null;
   }
 
-  reset('default');
+  load();
   const realFetch = window.fetch.bind(window);
   window.fetch = async function (input, init = {}) {
     const url = typeof input === 'string' ? input : input.url;
     const method = (init.method || 'GET').toUpperCase();
     let body = {};
     try { body = init.body ? JSON.parse(init.body) : {}; } catch (e) { return new Response(JSON.stringify({ code: 'INVALID_JSON', message: '요청 본문이 JSON 형식이 아닙니다.' }), { status: 400 }); }
+    load();                       // 다른 탭이 바꾼 상태를 먼저 읽음
     const r = route(method, url, body);
     if (!r) return realFetch(input, init);
+    if (method !== 'GET' || url.includes('ticket_count')) save();
     await new Promise(res => setTimeout(res, 30)); // 네트워크 지연 흉내
     return new Response(JSON.stringify(r[1]), { status: r[0], headers: { 'Content-Type': 'application/json' } });
   };
-  document.addEventListener('DOMContentLoaded', () => {
-    const s = document.querySelector('.scope');
-    if (s) s.textContent = '브라우저 데모 · 서버 없음 · 새로 고침하면 초기화 · 가상 데이터';
-  });
 })();

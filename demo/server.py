@@ -14,9 +14,16 @@ IDD 중 [구현] 3개만 동작합니다 (2일차_①제작기준표.md 3장).
   - DynamoDB 조건부 쓰기(attribute_not_exists, occupied < capacity)는 프로세스 잠금(Lock)으로 흉내 냅니다.
   - 인증(장치 API 키, 운영팀 로그인)은 생략했습니다.
 
-실행: python server.py  →  http://localhost:8770
+화면은 ../docs 의 파일을 그대로 제공합니다 (index.html · admin.html · visitor.html).
+/config.js 만 서버가 만들어 realApi=true 를 알려 주므로, 화면의 브라우저용 가짜 API(mock-api.js)는 꺼집니다.
+
+실행:
+  python server.py          → 이 PC에서만: http://localhost:8770
+  python server.py --lan    → 같은 Wi-Fi의 휴대폰에서도 접속 (Windows 방화벽 허용 창이 뜨면 '개인 네트워크'만 허용)
 """
 import json
+import socket
+import sys
 import threading
 from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,7 +31,23 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 ROOT = Path(__file__).parent
+WEB = ROOT.parent / "docs"
 PORT = 8770
+LAN = "--lan" in sys.argv
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml"}
+
+
+def lan_ip():
+    """같은 Wi-Fi에서 접속할 이 PC의 주소. 외부로 패킷을 보내지 않고 라우팅 표만 조회합니다."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
 KST = timezone(timedelta(hours=9))
 STADIUM_ID = "DJWC"  # 대전월드컵경기장 (가상 ID)
 
@@ -223,11 +246,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         q = parse_qs(u.query, keep_blank_values=True)
-        if u.path in ("/", "/index.html"):
-            body = (ROOT / "index.html").read_bytes()
+        if u.path == "/config.js":
+            ip = lan_ip() if LAN else None
+            cfg = {"realApi": True, "lanUrl": f"http://{ip}:{PORT}/visitor.html" if ip else None}
+            body = f"window.APP_CONFIG = {json.dumps(cfg)};".encode("utf-8")
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        name = "index.html" if u.path == "/" else u.path.lstrip("/")
+        static = (WEB / name).resolve()
+        if static.parent == WEB.resolve() and static.suffix in STATIC_TYPES and static.is_file():
+            body = static.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", STATIC_TYPES[static.suffix])
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
             return
@@ -275,5 +312,9 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     reset("default")
-    print(f"주차 데모: http://localhost:{PORT}  (메모리 저장 · AWS 미연결)")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    host = "0.0.0.0" if LAN else "127.0.0.1"
+    print(f"운영 콘솔: http://localhost:{PORT}/admin.html  (메모리 저장 · AWS 미연결)")
+    if LAN:
+        ip = lan_ip()
+        print(f"휴대폰(같은 Wi-Fi): http://{ip}:{PORT}/visitor.html" if ip else "LAN 주소를 찾지 못했어요. ipconfig로 IPv4 주소를 확인하세요.")
+    ThreadingHTTPServer((host, PORT), Handler).serve_forever()

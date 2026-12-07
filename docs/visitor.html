@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>대전월드컵경기장 주차 현황</title>
+<style>
+  :root{
+    --navy:#0b2a4a; --ink:#1b2430; --muted:#66717f; --line:#e3e7ec; --bg:#f4f6f8;
+    --ok:#1e8e3e; --ok-bg:#e6f4ea; --mid:#b06000; --mid-bg:#fef3e0; --bad:#c5221f; --bad-bg:#fce8e6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px}
+  .wrap{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;background:#fff;display:flex;flex-direction:column}
+  header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;
+    padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+  header h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px}
+  header p{margin:3px 0 0;font-size:12px;opacity:.75}
+  .stale{display:none;background:var(--bad-bg);color:#8a1512;font-size:14px;line-height:1.45;padding:12px 18px;border-bottom:1px solid #f4c7c3}
+  .stale.show{display:block}
+  .summary{display:flex;justify-content:space-between;align-items:flex-end;padding:18px;border-bottom:1px solid var(--line)}
+  .summary .label{font-size:13px;color:var(--muted)}
+  .summary .big{font-size:40px;font-weight:900;letter-spacing:-1px;line-height:1.1}
+  .summary .right{text-align:right;font-size:13px;color:var(--muted)}
+  .badge{display:inline-block;font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px}
+  .b-여유{background:var(--ok-bg);color:var(--ok)} .b-보통{background:var(--mid-bg);color:var(--mid)} .b-혼잡{background:var(--bad-bg);color:var(--bad)}
+  .m-여유{background:var(--ok)} .m-보통{background:#f29900} .m-혼잡{background:var(--bad)}
+  h2{font-size:15px;margin:18px 18px 8px;color:var(--muted);font-weight:700}
+  .lots{display:grid;gap:10px;padding:0 14px}
+  .lot{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;transition:background .5s}
+  .lot.flash{background:#fffbe6}
+  .lot .name{font-size:20px;font-weight:900}
+  .lot .sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .lot .avail{font-size:28px;font-weight:900;text-align:right;letter-spacing:-.5px}
+  .lot .avail small{font-size:14px;font-weight:700;color:var(--muted)}
+  .lot .full{color:var(--bad)}
+  .meter{grid-column:1 / -1;height:8px;background:#edf0f3;border-radius:4px;overflow:hidden}
+  .meter i{display:block;height:100%;transition:width .5s}
+  .card{margin:14px;border-radius:14px;padding:14px 16px;background:#f1f5f9;font-size:14px;line-height:1.55}
+  .card b{font-size:15px}
+  .transit{display:grid;gap:8px;margin-top:10px}
+  .transit div{background:#fff;border-radius:10px;padding:10px 12px;font-size:13px}
+  .foot{margin-top:auto;padding:16px 18px calc(16px + env(safe-area-inset-bottom));font-size:12px;color:var(--muted);text-align:center;line-height:1.6;border-top:1px solid var(--line)}
+  .refresh{border:0;background:none;color:var(--navy);font-weight:700;font-size:13px;padding:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>대전월드컵경기장 주차 현황</h1>
+    <p>로그인 없이 조회 · 자동 갱신</p>
+  </header>
+  <div class="stale" id="stale" role="alert"></div>
+
+  <section class="summary" aria-live="polite">
+    <div>
+      <div class="label">전체 잔여면</div>
+      <div class="big" id="totAvail">-</div>
+    </div>
+    <div class="right">
+      <span class="badge" id="totLevel">-</span>
+      <div id="totRate" style="margin-top:6px">-</div>
+    </div>
+  </section>
+
+  <h2>구역별 현황</h2>
+  <div class="lots" id="lots"></div>
+
+  <h2>오늘 경기 혼잡 예측</h2>
+  <div class="card" id="fcBox">운영팀 예측이 등록되면 여기에 표시돼요.</div>
+
+  <div class="foot">
+    <div id="updated">불러오는 중…</div>
+    <button class="refresh" onclick="refresh()">지금 새로 고침</button>
+    <div>목업 · 가상 데이터 · 실제 주차장 센서와 연결되지 않았어요</div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="mock-api.js"></script>
+<script>
+const STADIUM = 'DJWC', MATCH = '2027_001';
+const POLL_MS = 2000;
+let last = null, lastOkAt = null, prevAvail = {};
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('ko-KR');
+const pct = r => (r * 100).toFixed(1) + '%';
+
+async function getJSON(url){
+  const res = await fetch(url, {cache:'no-store'});
+  let data = {}; try { data = await res.json(); } catch(e) {}
+  return {status: res.status, data};
+}
+
+function render(s){
+  $('totAvail').textContent = fmt(s.total.available) + '면';
+  $('totLevel').textContent = s.total.level; $('totLevel').className = 'badge b-' + s.total.level;
+  $('totRate').textContent = `${fmt(s.total.occupied)} / ${fmt(s.total.capacity)}대 · ${pct(s.total.rate)}`;
+  $('lots').innerHTML = s.lots.map(l => {
+    const changed = prevAvail[l.parking_id] !== undefined && prevAvail[l.parking_id] !== l.available;
+    return `<div class="lot${changed ? ' flash' : ''}">
+      <div><div class="name">${l.parking_id} <span class="badge b-${l.level}">${l.level}</span></div>
+        <div class="sub">${fmt(l.capacity)}면 중 ${fmt(l.occupied)}대 · ${pct(l.rate)}</div></div>
+      <div class="avail">${l.available === 0 ? '<span class="full">만차</span>' : fmt(l.available) + '<small>면</small>'}</div>
+      <div class="meter"><i class="m-${l.level}" style="width:${Math.min(100, l.rate * 100)}%"></i></div>
+    </div>`;
+  }).join('');
+  s.lots.forEach(l => prevAvail[l.parking_id] = l.available);
+  setTimeout(() => document.querySelectorAll('.lot.flash').forEach(e => e.classList.remove('flash')), 900);
+}
+
+async function refresh(){
+  try {
+    const {status, data} = await getJSON(`parking?stadium_id=${STADIUM}`);
+    if (status !== 200) throw new Error(status);
+    last = data; lastOkAt = Date.now();
+    render(data);
+    $('stale').classList.remove('show');
+    $('updated').textContent = '최종 갱신 ' + new Date(data.updated_at).toLocaleTimeString('ko-KR', {hour12:false});
+  } catch (e) {
+    if (last) {
+      const sec = Math.round((Date.now() - lastOkAt) / 1000);
+      const ago = sec < 60 ? `${sec}초` : `${Math.floor(sec / 60)}분`;
+      $('stale').innerHTML = `⚠ 최신 정보를 불러오지 못했어요. <b>${ago} 전 데이터</b>를 보여 주고 있어요. 현장 안내도 함께 확인하세요.`;
+    } else {
+      $('stale').textContent = '⚠ 주차 정보를 불러오지 못했어요. 잠시 후 다시 시도하세요.';
+    }
+    $('stale').classList.add('show');
+  }
+  loadForecast();
+}
+
+async function loadForecast(){
+  try {
+    const {status, data} = await getJSON(`prediction?match_id=${MATCH}`);
+    if (status !== 200) { $('fcBox').textContent = '운영팀 예측이 등록되면 여기에 표시돼요.'; return; }
+    const transit = data.level === '혼잡' ? `<div class="transit">
+        <div>🚇 도시철도 1호선 월드컵경기장역 이용 권장</div>
+        <div>🅿 주변 주차장 안내는 준비 중이에요 [설계]</div></div>` : '';
+    $('fcBox').innerHTML = `<b>${data.match_label}</b><br>
+      <span class="badge b-${data.level}" style="margin:6px 0">${data.level}</span>
+      예상 ${fmt(data.expected_demand)}대 / ${fmt(data.capacity)}면 (${pct(data.expected_rate)})<br>${data.message}${transit}`;
+  } catch (e) { /* 예측 카드는 실패해도 현황 화면을 막지 않음 */ }
+}
+
+refresh();
+setInterval(refresh, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
