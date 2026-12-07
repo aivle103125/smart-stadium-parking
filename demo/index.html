@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스마트 경기장 주차 데모 · 대전하나시티즌</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1b2430; --muted:#66717f; --line:#dde2e8;
+    --navy:#0b2a4a; --accent:#00796b;
+    --ok:#1e8e3e; --ok-bg:#e6f4ea; --mid:#b06000; --mid-bg:#fef3e0; --bad:#c5221f; --bad-bg:#fce8e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:700}
+  header .scope{font-size:12px;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:12px}
+  .controls{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .controls button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .controls button.on{background:var(--bad);border-color:var(--bad)}
+  main{display:grid;grid-template-columns:minmax(300px,1fr) 380px minmax(300px,1fr);gap:18px;padding:18px 24px;align-items:start}
+  @media (max-width:1100px){main{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .panel h2{font-size:15px;margin:0 0 2px}
+  .who{font-size:12px;color:var(--muted);margin-bottom:12px}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:9px;background:#e8eef5;color:var(--navy);margin-left:6px;vertical-align:middle}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  select,input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;font-family:inherit}
+  .seg{display:flex;gap:6px}
+  .seg label{margin:0;flex:1;border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center;cursor:pointer;color:var(--ink);font-size:14px}
+  .seg input{display:none}
+  .seg input:checked + span{font-weight:700;color:var(--accent)}
+  .seg label:has(input:checked){border-color:var(--accent);background:#e0f2f1}
+  .row{display:flex;gap:6px;margin-top:12px}
+  .btn{flex:1;padding:9px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn.ghost{background:#fff;color:var(--accent)}
+  .result{margin-top:12px;padding:10px 12px;border-radius:6px;font-size:13px;line-height:1.5;display:none}
+  .result.ok{display:block;background:var(--ok-bg);color:#0d5223}
+  .result.warn{display:block;background:var(--mid-bg);color:#6b3a00}
+  .result.err{display:block;background:var(--bad-bg);color:#8a1512}
+  .code{font-family:Consolas,monospace;font-size:12px;opacity:.8}
+  .log{margin-top:14px;border-top:1px dashed var(--line);padding-top:8px;max-height:180px;overflow:auto;font-size:12px;color:var(--muted)}
+  .log div{padding:2px 0}
+  /* 모바일 프레임 */
+  .phone{width:360px;margin:0 auto;border:10px solid #1b2430;border-radius:32px;background:#fff;overflow:hidden;min-height:640px;display:flex;flex-direction:column}
+  .phone .bar{background:var(--navy);color:#fff;padding:14px 16px 12px}
+  .phone .bar b{font-size:15px}
+  .phone .bar small{display:block;opacity:.75;font-size:11px;margin-top:2px}
+  .stale{display:none;background:var(--bad-bg);color:#8a1512;font-size:12px;padding:8px 14px;border-bottom:1px solid #f4c7c3}
+  .stale.show{display:block}
+  .summary{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .summary .big{font-size:26px;font-weight:800}
+  .lots{padding:10px 12px;display:grid;gap:8px}
+  .lot{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px;transition:background .4s}
+  .lot.flash{background:#fffbe6}
+  .lot .name{font-weight:700}
+  .lot .avail{font-size:20px;font-weight:800;text-align:right}
+  .lot .sub{font-size:12px;color:var(--muted)}
+  .meter{grid-column:1 / -1;height:6px;background:#edf0f3;border-radius:3px;overflow:hidden}
+  .meter i{display:block;height:100%}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px}
+  .b-여유{background:var(--ok-bg);color:var(--ok)} .b-보통{background:var(--mid-bg);color:var(--mid)} .b-혼잡{background:var(--bad-bg);color:var(--bad)}
+  .m-여유{background:var(--ok)} .m-보통{background:#f29900} .m-혼잡{background:var(--bad)}
+  .fc{margin:4px 12px 12px;border-radius:10px;padding:10px 12px;background:#f1f5f9;font-size:12px;line-height:1.5}
+  .updated{font-size:11px;color:var(--muted);text-align:center;padding:8px;margin-top:auto}
+  /* 예측 결과 */
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:8px;font-size:13px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600}
+  .alert{margin-top:10px;border:1px dashed var(--bad);border-radius:8px;padding:8px 10px;font-size:12px;color:#8a1512;background:#fff}
+  .design{margin-top:10px;font-size:12px;color:var(--muted);background:#f6f7f9;border-radius:6px;padding:8px 10px}
+  footer{padding:0 24px 24px;font-size:12px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>대전월드컵경기장 스마트 주차 · 데모</h1>
+  <span class="scope">로컬 데모 · 메모리 저장 · AWS 미연결 · 가상 데이터</span>
+  <div class="controls" title="시연 준비용 (IDD 아님)">
+    <button onclick="preset('default')">초기 상태</button>
+    <button onclick="preset('p4_full')">P4 만차 만들기</button>
+    <button onclick="preset('p3_empty')">P3 0대 만들기</button>
+    <button id="failBtn" onclick="toggleFail()">조회 API 장애 시뮬레이션</button>
+  </div>
+</header>
+
+<main>
+  <!-- 화면 A -->
+  <section class="panel">
+    <h2>A. 입·출차 이벤트 시뮬레이터 <span class="tag">POST /parking/events</span></h2>
+    <div class="who">주차관리자 · 가상 센서 역할 (장치 API 키 인증은 설계만)</div>
+
+    <label for="lot">주차장 (필수)</label>
+    <select id="lot">
+      <option value="">선택하세요</option>
+      <option>P1</option><option>P2</option><option>P3</option><option>P4</option>
+    </select>
+
+    <label>입출차 구분 (필수)</label>
+    <div class="seg">
+      <label><input type="radio" name="type" value="IN"><span>입차</span></label>
+      <label><input type="radio" name="type" value="OUT"><span>출차</span></label>
+    </div>
+
+    <label for="evt">이벤트 ID (센서가 붙이는 고유 번호)</label>
+    <input type="text" id="evt">
+
+    <div class="row">
+      <button class="btn" onclick="sendEvent(true)">새 이벤트 보내기</button>
+      <button class="btn ghost" onclick="sendEvent(false)" title="네트워크 재시도 상황">같은 ID로 다시 보내기</button>
+    </div>
+    <div id="evtResult" class="result"></div>
+    <div class="log" id="evtLog"><div>처리 기록이 여기에 쌓입니다.</div></div>
+  </section>
+
+  <!-- 화면 B -->
+  <section>
+    <div class="phone">
+      <div class="bar"><b>대전월드컵경기장 주차 현황</b><small>관람객 · 로그인 없이 조회 · 2초마다 자동 갱신</small></div>
+      <div class="stale" id="stale"></div>
+      <div class="summary">
+        <div><div class="sub" style="font-size:12px;color:var(--muted)">전체 잔여면</div><div class="big" id="totAvail">-</div></div>
+        <div style="text-align:right"><span class="badge" id="totLevel">-</span><div style="font-size:12px;color:var(--muted);margin-top:4px" id="totRate">-</div></div>
+      </div>
+      <div class="lots" id="lots"></div>
+      <div class="fc" id="fcBox">오늘 경기 혼잡 예측: 운영팀 예측이 등록되면 표시됩니다.</div>
+      <div class="updated" id="updated">불러오는 중…</div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:6px">B. 관람객 화면 (모바일 웹) <span class="tag">GET /parking</span></div>
+  </section>
+
+  <!-- 화면 C -->
+  <section class="panel">
+    <h2>C. 경기 전 혼잡 예측 <span class="tag">GET /prediction</span></h2>
+    <div class="who">구단 운영팀 · 예매 수 입력 (운영팀 로그인은 설계만)</div>
+
+    <label for="match">경기 (가상 일정)</label>
+    <select id="match"></select>
+
+    <label for="tickets">현재 예매 수 (명)</label>
+    <input type="text" id="tickets" placeholder="예: 15000" inputmode="numeric">
+
+    <div class="row"><button class="btn" onclick="predict()">혼잡 예측하기</button></div>
+    <div id="fcResult" class="result"></div>
+    <div class="design">
+      [설계] 대체 교통 안내 <span class="tag">GET /transport</span> 와 알림 발송 <span class="tag">POST /subscriptions</span> 은 화면 문구만 보여 줍니다. 실제 공공데이터 API·SNS 발송은 연결하지 않았습니다.
+    </div>
+  </section>
+</main>
+
+<footer>
+  예측 수식 [가정]: 예상 차량 = 예매 수 × (1 − 지하철 12.8% − 버스 0.5% − 기타 10%) ÷ 3명, 예상 수요 = 예상 차량 + 평시 점유 527대, 점유율 = 수요 ÷ 1,757면.
+  등급: 여유 &lt; 70% · 보통 70~90% 미만 · 혼잡 ≥ 90%. 주차면 수(P1 500 · P2 450 · P3 400 · P4 407)는 역산한 가정값이며 경기 일정은 가상입니다.
+</footer>
+
+<script>
+const STADIUM = 'DJWC';
+let last = null, lastOkAt = null, prevAvail = {}, failOn = false;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('ko-KR');
+const pct = r => (r * 100).toFixed(1) + '%';
+
+function newEventId(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return `EVT-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6)}`;
+}
+
+async function call(method, url, body){
+  const res = await fetch(url, {method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+  let data = {}; try { data = await res.json(); } catch(e) {}
+  return {status: res.status, data};
+}
+
+function show(el, kind, html){ el.className = 'result ' + kind; el.innerHTML = html; }
+function logLine(text){
+  const log = $('evtLog');
+  if (log.firstChild && log.firstChild.textContent.startsWith('처리 기록')) log.innerHTML = '';
+  const t = new Date().toLocaleTimeString('ko-KR', {hour12:false});
+  log.insertAdjacentHTML('afterbegin', `<div>${t} · ${text}</div>`);
+}
+
+async function sendEvent(fresh){
+  if (fresh || !$('evt').value.trim()) $('evt').value = newEventId();
+  const type = (document.querySelector('input[name=type]:checked') || {}).value || '';
+  const body = {event_id: $('evt').value.trim(), parking_id: $('lot').value, type, ts: new Date().toISOString()};
+  const {status, data} = await call('POST', '/parking/events', body);
+  const tail = `<div class="code">HTTP ${status}${data.code ? ' · ' + data.code : ''} · ${body.event_id}</div>`;
+  if (status === 200 && data.duplicate) {
+    show($('evtResult'), 'warn', `<b>${data.message}</b><br>${data.parking_id} 현재 ${fmt(data.occupied)}대 · 잔여 ${fmt(data.available)}면${tail}`);
+    logLine(`${body.event_id.slice(-4)} 중복 무시 (${data.parking_id} ${data.occupied}대 유지)`);
+  } else if (status === 200) {
+    let extra = '';
+    if (data.level_changed) extra += `<br>등급 변경: ${data.level_changed.from} → <b>${data.level_changed.to}</b>`;
+    if (data.alert_preview) extra += `<div class="alert">알림 미리보기 [설계 · 발송 안 함]<br>${data.alert_preview}</div>`;
+    show($('evtResult'), 'ok', `<b>${data.message}</b><br>${data.parking_id} ${fmt(data.occupied)}/${fmt(data.capacity)}대 · 잔여 ${fmt(data.available)}면 · ${pct(data.rate)} · ${data.level}${extra}${tail}`);
+    logLine(`${body.event_id.slice(-4)} ${data.parking_id} ${type === 'IN' ? '입차' : '출차'} 반영 → ${data.occupied}대`);
+    refresh();
+  } else {
+    let next = '';
+    if (data.code === 'LOT_FULL') next = '<br>다음 행동: 잔여면이 있는 다른 구역으로 안내하세요.';
+    if (data.code === 'LOT_EMPTY') next = '<br>다음 행동: 센서 오작동 여부를 확인하세요. 차량 수는 음수가 되지 않습니다.';
+    if (data.code === 'EVENT_ID_CONFLICT') next = '<br>다음 행동: "새 이벤트 보내기"로 새 ID를 받아 보내세요.';
+    show($('evtResult'), 'err', `<b>${data.message || '요청 실패'}</b>${next}<br>값은 바뀌지 않았습니다.${tail}`);
+    logLine(`${body.event_id ? body.event_id.slice(-4) : '(ID 없음)'} 거절 ${status} ${data.code || ''}`);
+  }
+}
+
+function render(snap){
+  $('totAvail').textContent = fmt(snap.total.available) + '면';
+  $('totLevel').textContent = snap.total.level; $('totLevel').className = 'badge b-' + snap.total.level;
+  $('totRate').textContent = `${fmt(snap.total.occupied)} / ${fmt(snap.total.capacity)}대 · ${pct(snap.total.rate)}`;
+  $('lots').innerHTML = snap.lots.map(l => `
+    <div class="lot${prevAvail[l.parking_id] !== undefined && prevAvail[l.parking_id] !== l.available ? ' flash' : ''}">
+      <div><span class="name">${l.parking_id}</span> <span class="badge b-${l.level}">${l.level}</span>
+        <div class="sub">${fmt(l.capacity)}면 중 ${fmt(l.occupied)}대 · ${pct(l.rate)}</div></div>
+      <div class="avail">${l.available === 0 ? '만차' : fmt(l.available) + '면'}</div>
+      <div class="meter"><i class="m-${l.level}" style="width:${Math.min(100, l.rate*100)}%"></i></div>
+    </div>`).join('');
+  snap.lots.forEach(l => prevAvail[l.parking_id] = l.available);
+  setTimeout(() => document.querySelectorAll('.lot.flash').forEach(e => e.classList.remove('flash')), 900);
+}
+
+async function refresh(){
+  try {
+    const {status, data} = await call('GET', `/parking?stadium_id=${STADIUM}`);
+    if (status !== 200) throw new Error(status);
+    last = data; lastOkAt = Date.now();
+    render(data);
+    $('stale').classList.remove('show');
+    $('updated').textContent = '최종 갱신 ' + new Date(data.updated_at).toLocaleTimeString('ko-KR', {hour12:false});
+  } catch (e) {
+    if (last) {
+      const sec = Math.round((Date.now() - lastOkAt) / 1000);
+      const ago = sec < 60 ? `${sec}초` : `${Math.floor(sec/60)}분`;
+      $('stale').innerHTML = `⚠ 최신 정보를 불러오지 못했습니다. <b>${ago} 전 데이터</b>를 보여 주고 있어요. 현장 안내를 함께 확인하세요.`;
+    } else {
+      $('stale').textContent = '⚠ 주차 정보를 불러오지 못했습니다. 잠시 후 다시 시도하세요.';
+    }
+    $('stale').classList.add('show');
+  }
+  loadForecastForVisitor();
+}
+
+async function loadForecastForVisitor(){
+  const mid = $('match').value;
+  if (!mid) return;
+  const {status, data} = await call('GET', `/prediction?match_id=${encodeURIComponent(mid)}`);
+  if (status === 200) {
+    $('fcBox').innerHTML = `<b>${data.match_label}</b> 혼잡 예측: <span class="badge b-${data.level}">${data.level}</span> 예상 ${fmt(data.expected_demand)}대 / ${fmt(data.capacity)}면<br>${data.message}`;
+  } else {
+    $('fcBox').textContent = '오늘 경기 혼잡 예측: 운영팀 예측이 등록되면 표시됩니다.';
+  }
+}
+
+async function predict(){
+  const mid = $('match').value;
+  const t = $('tickets').value;
+  const {status, data} = await call('GET', `/prediction?match_id=${encodeURIComponent(mid)}&ticket_count=${encodeURIComponent(t)}`);
+  if (status !== 200) {
+    show($('fcResult'), 'err', `<b>${data.message}</b><br>예측 결과를 표시하지 않았습니다. 예매 수를 0 이상의 숫자로 다시 입력하세요.<div class="code">HTTP ${status} · ${data.code || ''}</div>`);
+    return;
+  }
+  const kind = data.level === '혼잡' ? 'err' : data.level === '보통' ? 'warn' : 'ok';
+  show($('fcResult'), kind, `
+    <span class="badge b-${data.level}" style="font-size:13px">${data.level}</span>
+    <dl class="kv">
+      <dt>예매 수</dt><dd>${fmt(data.ticket_count)}명</dd>
+      <dt>예상 차량</dt><dd>${fmt(data.expected_cars)}대</dd>
+      <dt>예상 주차 수요</dt><dd>${fmt(data.expected_demand)}대 (평시 527대 포함)</dd>
+      <dt>예상 점유율</dt><dd>${pct(data.expected_rate)} (${fmt(data.capacity)}면 기준)</dd>
+      <dt>예상 부족 면수</dt><dd>${fmt(data.shortage)}면</dd>
+    </dl>
+    <div style="margin-top:8px">${data.message}</div>
+    ${data.alert_preview ? `<div class="alert">알림 미리보기 [설계 · 발송 안 함]<br>${data.alert_preview}</div>` : ''}
+    <div class="code" style="margin-top:6px">HTTP 200 · ${data.assumption}</div>`);
+  loadForecastForVisitor();
+}
+
+async function preset(name){
+  await call('POST', '/demo/reset', {preset: name});
+  failOn = false; $('failBtn').classList.remove('on'); $('failBtn').textContent = '조회 API 장애 시뮬레이션';
+  $('evtResult').className = 'result'; $('fcResult').className = 'result';
+  logLine(`데모 상태 초기화: ${name}`);
+  refresh();
+}
+
+async function toggleFail(){
+  failOn = !failOn;
+  await call('POST', '/demo/fail', {on: failOn});
+  $('failBtn').classList.toggle('on', failOn);
+  $('failBtn').textContent = failOn ? '장애 시뮬레이션 끄기' : '조회 API 장애 시뮬레이션';
+}
+
+(async function init(){
+  const {data} = await call('GET', '/demo/matches');
+  $('match').innerHTML = data.matches.map(m => `<option value="${m.match_id}">${m.label}</option>`).join('');
+  $('evt').value = newEventId();
+  refresh();
+  setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>
